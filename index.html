@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>宝可梦冠军 Reg M-D 无主动强化单技能伤害 Top 50</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc; --card: #ffffff; --border: #e2e8f0; --card-border: #e2e8f0;
+      --foreground: #0f172a; --muted-foreground: #64748b; --placeholder: #94a3b8;
+      --primary: #2563eb; --primary-foreground: #ffffff;
+      --secondary: #f1f5f9; --secondary-foreground: #334155;
+      --chart-1: #ef4444; --chart-2: #3b82f6; --chart-3: #8b5cf6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f172a; --card: #1e293b; --border: #334155; --card-border: #334155;
+        --foreground: #f8fafc; --muted-foreground: #94a3b8; --placeholder: #64748b;
+        --primary: #3b82f6; --primary-foreground: #ffffff;
+        --secondary: #334155; --secondary-foreground: #e2e8f0;
+        --chart-1: #f87171; --chart-2: #60a5fa; --chart-3: #a78bfa;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 min-w-0">
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-2">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">Pokémon Champions</span>
+            <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">规则 M-D · 单体 1.0x</span>
+            <span class="px-2 py-0.5 text-xs font-medium rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">Showdown 实测 16 乱数</span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-bold tracking-tight">宝可梦冠军 规则 M-D 无主动强化单技能伤害排行</h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            50级 32 SP + 修正性格 · 对 120 双防中性靶标（等倍、单体无分散衰减）· 宽松单兵流（排除自爆/阵亡叠加/蓄力）· 不限同宝可梦重复
+          </p>
+        </div>
+        <button id="toggleFiltersBtn" class="sm:hidden px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+          筛选条件 ▾
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Row -->
+    <section id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></section>
+
+    <!-- Preset Tabs + Filters -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+      <!-- Preset Strip -->
+      <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1" id="presetBar">
+        <button data-preset="main" class="preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] transition">主榜 Top 50 (含并列52条)</button>
+        <button data-preset="practical" class="preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] transition">实战常规榜 (无硬直·无真气拳)</button>
+        <button data-preset="dedup" class="preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] transition">一宝一技去重榜</button>
+        <button data-preset="mega" class="preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] transition">Mega 进化专榜</button>
+        <button data-preset="all" class="preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] transition">全部前 110 条</button>
+      </div>
+
+      <!-- Detailed Controls (collapsible on mobile) -->
+      <div id="filterPanel" class="hidden sm:grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[var(--card-border)] text-xs">
+        <div class="md:col-span-4">
+          <input id="searchInput" type="text" placeholder="搜索宝可梦 / 招式 / 特性 / 道具..." class="w-full px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+        </div>
+        <div class="md:col-span-3 flex items-center gap-2">
+          <select id="catSelect" class="w-1/2 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="all">全部分类</option>
+            <option value="物理">仅物理</option>
+            <option value="特殊">仅特殊</option>
+          </select>
+          <select id="sortSelect" class="w-1/2 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="max">按最大实伤</option>
+            <option value="avg">按16乱数均值</option>
+            <option value="idx">按传统力度值</option>
+          </select>
+        </div>
+        <div class="md:col-span-5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkNoRecharge" type="checkbox" class="accent-[var(--primary)]" />
+            <span>排除硬直</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkNoFP" type="checkbox" class="accent-[var(--primary)]" />
+            <span>排除真气拳</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkDedup" type="checkbox" class="accent-[var(--primary)]" />
+            <span>一宝一技</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkMegaOnly" type="checkbox" class="accent-[var(--primary)]" />
+            <span>仅Mega</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Bar Chart (Top 15 of current filter) -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-semibold">当前筛选 Top 15 伤害可视化对比（点击柱条查看 16 乱数明细）</h2>
+        <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-1)"></span>物理</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-2)"></span>特殊</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:var(--chart-3)"></span>Mega进化</span>
+        </div>
+      </div>
+      <div id="barChart" class="space-y-2"></div>
+    </section>
+
+    <!-- Data Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2">
+        <span id="tableCount" class="text-xs font-medium text-[var(--muted-foreground)]"></span>
+        <span class="text-xs text-[var(--muted-foreground)]">点击任意行查看完整 16 乱数分布</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+              <th class="py-2.5 px-3 font-semibold text-center whitespace-nowrap">排名</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">宝可梦</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">招式</th>
+              <th class="py-2.5 px-2 font-semibold whitespace-nowrap">属性/分类</th>
+              <th class="py-2.5 px-2 font-semibold whitespace-nowrap">特性</th>
+              <th class="py-2.5 px-2 font-semibold whitespace-nowrap">道具</th>
+              <th class="py-2.5 px-2 font-semibold text-right whitespace-nowrap">实数值</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">16乱数伤害 (均值)</th>
+              <th class="py-2.5 px-3 font-semibold text-right whitespace-nowrap">力度值</th>
+              <th class="py-2.5 px-3 font-semibold whitespace-nowrap">标注</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-[var(--card-border)]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footnote -->
+    <footer class="text-xs text-[var(--muted-foreground)] px-1 pb-4 space-y-1">
+      <p>* 基准对照：多边兽Z改用适应力(无条件)眼镜破坏光线 = 288–340；一家鼠带广角镜(90.4%满10段)鼠数儿 = 210–250；雷吉奇卡斯慢启动5回合结束后头带终极冲击 = 289。</p>
+      <p>* 全部伤害数值均由 Pokémon Showdown <code>champions</code> mod 模拟器按 50 级 32 SP 修正性格、单体 1.0x 对 120 双防中性靶标逐乱数实测验证。</p>
+    </footer>
+  </div>
+
+  <!-- 16-Roll Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(0,0,0,0.55)">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold"></h3>
+          <p id="modalSub" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <button id="closeModalBtn" class="px-2.5 py-1 text-xs rounded-lg border border-[var(--border)] hover:opacity-80">关闭</button>
+      </div>
+      <div id="modalMeta" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+      <div class="space-y-1.5">
+        <div class="text-xs font-semibold text-[var(--muted-foreground)]">Showdown 实测 16 乱数分布（85% → 100%）</div>
+        <div id="modalRollsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 text-center font-mono text-xs"></div>
+      </div>
+      <div id="modalFlags" class="flex flex-wrap gap-1.5"></div>
+    </div>
+  </div>
+
+  <script>
+    // [rank, sZh, sEn, mZh, mEn, tZh, cZh, aZh, iZh, isMega, stat, min, max, avg, idx, flags, rolls]
+    const RAW = [[1,"多边兽Z","Porygon-Z","破坏光线","Hyper Beam","一般","特殊","下载","讲究眼镜",0,205,324,382,352.81,103781,["硬直","下载(双防相等+1特攻)"],[324,328,331,336,339,343,348,351,355,358,363,366,370,373,378,382]],[2,"一家鼠","Maushold","鼠数儿","Population Bomb","一般","物理","技术高手","讲究头带",0,139,300,360,323.75,93825,["满10段(CB概率34.9%)"],[300,300,300,310,310,310,310,330,330,330,330,340,340,340,340,360]],[3,"修建老匠","Conkeldurr","真气拳","Focus Punch","格斗","物理","铁拳","讲究头带",0,211,267,315,290.31,85455,["受击失败"],[267,270,273,276,279,283,286,289,292,295,298,301,304,307,310,315]],[4,"雷吉铎拉戈","Regidrago","巨龙威能","Dragon Energy","龙","特殊","龙颚","讲究眼镜",0,167,264,312,287.44,84544,["单体1.0x(双打AOE×0.75)","满HP"],[264,267,270,274,277,280,283,286,289,292,295,298,301,304,307,312]],[5,"恰雷姆","Medicham","真气拳","Focus Punch","格斗","物理","瑜伽之力","讲究头带",0,123,259,306,281.63,83025,["受击失败"],[259,262,265,268,271,274,277,280,283,286,289,292,295,298,301,306]],[6,"猫鼬斩","Zangoose","终极冲击","Giga Impact","一般","物理","中毒激升","剧毒宝珠",0,183,258,304,280.56,82350,["硬直","毒珠触发(宝冠军2x)"],[258,261,264,267,270,273,276,279,282,285,288,291,294,297,300,304]],[7,"怒鹦哥","Squawkabilly","终极冲击","Giga Impact","一般","物理","活力","讲究头带",0,162,256,303,278.63,82013,["硬直","活力命中×0.8"],[256,259,262,265,268,271,274,277,280,283,286,289,292,295,298,303]],[8,"好胜毛蟹","Crabominable","真气拳","Focus Punch","格斗","物理","铁拳","讲究头带",0,202,255,301,277.56,81810,["受击失败"],[255,258,261,264,267,270,273,276,279,282,285,288,291,294,297,301]],[9,"战槌龙","Rampardos","双刃头锤","Head Smash","岩石","物理","破格","讲究头带",0,238,252,297,274.5,80325,["反伤"],[252,255,258,261,264,267,270,273,276,279,282,285,288,291,294,297]],[10,"掘地兔","Diggersby","终极冲击","Giga Impact","一般","物理","大力士","讲究头带",0,118,249,294,271.5,79650,["硬直"],[249,252,255,258,261,264,267,270,273,276,279,282,285,288,291,294]],[11,"葱游兵","Sirfetch'd","流星突击","Meteor Assault","格斗","物理","不屈之心","讲究头带",0,205,246,289,266.63,78413,["硬直","宝冠军170威力"],[246,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289]],[11,"超级喷火龙Y","Charizard-Mega-Y","爆炸烈焰","Blast Burn","火","特殊","日照","喷火龙进化石Y",1,232,246,289,266.63,78300,["硬直"],[246,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289]],[13,"猫鼬斩","Zangoose","硬撑","Facade","一般","物理","中毒激升","剧毒宝珠",0,183,240,283,261.25,76860,["毒珠触发(宝冠军2x)"],[240,243,246,249,252,255,256,259,262,265,268,271,274,277,280,283]],[14,"煤炭龟","Torkoal","喷火","Eruption","火","特殊","日照","讲究眼镜",0,150,237,280,258.5,75938,["单体1.0x(双打AOE×0.75)","满HP"],[237,240,243,246,249,252,255,258,259,262,265,268,271,274,277,280]],[15,"超级恰雷姆","Medicham-Mega","真气拳","Focus Punch","格斗","物理","瑜伽之力","恰雷姆进化石",1,167,235,277,255.75,75150,["受击失败"],[235,238,240,243,246,249,252,255,258,259,262,265,268,271,274,277]],[16,"巴布土拨","Pawmot","真气拳","Focus Punch","格斗","物理","铁拳","讲究头带",0,183,231,273,251.63,74115,["受击失败"],[231,234,237,240,241,244,247,250,253,256,258,261,264,267,270,273]],[17,"雷吉铎拉戈","Regidrago","流星群","Draco Meteor","龙","特殊","龙颚","讲究眼镜",0,167,229,271,250.06,73271,[],[229,232,235,238,241,243,246,249,252,255,256,259,262,265,268,271]],[18,"仙子伊布","Sylveon","破坏光线","Hyper Beam","妖精","特殊","妖精皮肤","讲究眼镜",0,178,226,267,246.06,72090,["硬直"],[226,229,231,234,237,240,241,244,247,250,253,255,258,261,264,267]],[18,"苹裹龙","Flapple","逆鳞","Outrage","龙","物理","活力","讲究头带",0,178,226,267,246.06,72090,["活力命中×0.8"],[226,229,231,234,237,240,241,244,247,250,253,255,258,261,264,267]],[20,"恰雷姆","Medicham","飞膝踢","High Jump Kick","格斗","物理","瑜伽之力","讲究头带",0,123,225,265,244.56,71955,["落空反伤"],[225,228,229,232,235,238,241,243,246,249,252,253,256,259,262,265]],[21,"超甲狂犀","Rhyperior","岩石炮","Rock Wrecker","岩石","物理","避雷针","讲究头带",0,211,222,262,242,71213,["硬直"],[222,225,228,231,232,235,238,241,243,246,249,252,253,256,259,262]],[22,"烈焰猴","Infernape","真气拳","Focus Punch","格斗","物理","铁拳","讲究头带",0,171,216,255,235,69255,["受击失败"],[216,219,220,223,226,229,231,234,237,238,241,244,246,249,252,255]],[22,"老翁龙","Drampa","破坏光线","Hyper Beam","一般","特殊","怒火冲天","讲究眼镜",0,205,216,255,235,69188,["硬直"],[216,219,220,223,226,229,231,234,237,238,241,244,246,249,252,255]],[24,"轰擂金刚猩","Rillaboom","木槌","Wood Hammer","草","物理","青草制造者","讲究头带",0,194,213,252,232.13,68094,["反伤"],[213,216,219,220,223,226,228,231,234,235,238,241,243,246,249,252]],[24,"超级喷火龙Y","Charizard-Mega-Y","过热","Overheat","火","特殊","日照","喷火龙进化石Y",1,232,213,252,232.13,67860,[],[213,216,219,220,223,226,228,231,234,235,238,241,243,246,249,252]],[26,"雷吉铎拉戈","Regidrago","逆鳞","Outrage","龙","物理","龙颚","讲究头带",0,167,211,250,230.5,67635,[],[211,214,217,219,222,225,226,229,232,234,237,240,241,244,247,250]],[26,"大狃拉","Sneasler","真气拳","Focus Punch","格斗","物理","压迫感","讲究头带",0,200,211,250,230.5,67500,["受击失败"],[211,214,217,219,222,225,226,229,232,234,237,240,241,244,247,250]],[28,"冰雪巨龙","Aurorus","破坏光线","Hyper Beam","冰","特殊","冰冻皮肤","讲究眼镜",0,166,211,249,229.56,67230,["硬直"],[211,213,216,219,220,223,226,228,231,234,235,238,241,243,246,249]],[29,"代拉基翁","Terrakion","双刃头锤","Head Smash","岩石","物理","正义之心","讲究头带",0,199,210,247,228,67163,["反伤"],[210,211,214,217,219,222,225,226,229,232,234,237,240,241,244,247]],[30,"坚盾剑怪-刀剑","Aegislash-Blade","铁蹄光线","Steel Beam","钢","特殊","战斗切换","讲究眼镜",0,211,208,246,226.63,66465,["反伤"],[208,211,213,216,217,220,223,225,228,231,232,235,238,240,243,246]],[30,"恰雷姆","Medicham","下压踢","Axe Kick","格斗","物理","瑜伽之力","讲究头带",0,123,208,246,226.63,66420,["落空反伤"],[208,211,213,216,217,220,223,225,228,231,232,235,238,240,243,246]],[30,"恰雷姆","Medicham","近身战","Close Combat","格斗","物理","瑜伽之力","讲究头带",0,123,208,246,226.63,66420,[],[208,211,213,216,217,220,223,225,228,231,232,235,238,240,243,246]],[33,"猫鼬斩","Zangoose","舍身冲撞","Double-Edge","一般","物理","中毒激升","剧毒宝珠",0,183,207,244,225.19,65880,["毒珠触发(宝冠军2x)","反伤"],[207,210,211,214,217,219,222,223,226,229,231,234,237,238,241,244]],[33,"煤炭龟","Torkoal","过热","Overheat","火","特殊","日照","讲究眼镜",0,150,207,244,225.19,65813,[],[207,210,211,214,217,219,222,223,226,229,231,234,237,238,241,244]],[35,"西狮海壬","Primarina","加农水炮","Hydro Cannon","水","特殊","激流","讲究眼镜",0,195,205,243,223.81,65813,["硬直"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"怒鹦哥","Squawkabilly","勇鸟猛攻","Brave Bird","飞行","物理","活力","讲究头带",0,162,205,243,223.81,65610,["活力命中×0.8","反伤"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"怒鹦哥","Squawkabilly","舍身冲撞","Double-Edge","一般","物理","活力","讲究头带",0,162,205,243,223.81,65610,["活力命中×0.8","反伤"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"赫拉克罗斯","Heracross","真气拳","Focus Punch","格斗","物理","虫之预感","讲究头带",0,194,205,243,223.81,65475,["受击失败"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"艾路雷朵","Gallade","真气拳","Focus Punch","格斗","物理","不屈之心","讲究头带",0,194,205,243,223.81,65475,["受击失败"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"索罗亚克-洗翠","Zoroark-Hisui","破坏光线","Hyper Beam","一般","特殊","幻觉","讲究眼镜",0,194,205,243,223.81,65475,["硬直"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"千面避役","Inteleon","加农水炮","Hydro Cannon","水","特殊","激流","讲究眼镜",0,194,205,243,223.81,65475,["硬直"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[35,"奥利瓦","Arboliva","破坏光线","Hyper Beam","一般","特殊","掉出种子","讲究眼镜",0,194,205,243,223.81,65475,["硬直"],[205,208,210,213,216,217,220,223,225,228,229,232,235,237,240,243]],[43,"多边兽Z","Porygon-Z","终极冲击","Giga Impact","一般","物理","适应力","讲究头带",0,145,204,242,222.88,65250,["硬直"],[204,208,210,212,214,216,220,222,224,226,228,232,234,236,238,242]],[44,"超级恰雷姆","Medicham-Mega","飞膝踢","High Jump Kick","格斗","物理","瑜伽之力","恰雷姆进化石",1,167,204,241,222.44,65130,["落空反伤"],[204,207,210,211,214,216,219,222,223,226,228,231,234,235,238,241]],[45,"超级路卡利欧","Lucario-Mega","真气拳","Focus Punch","格斗","物理","适应力","路卡利欧进化石",1,216,204,240,221.25,64800,["受击失败"],[204,206,208,210,212,216,218,220,222,224,228,230,232,234,236,240]],[45,"炎武王","Emboar","真气拳","Focus Punch","格斗","物理","猛火","讲究头带",0,192,204,240,221.25,64800,["受击失败"],[204,205,208,210,213,216,217,220,222,225,228,229,232,234,237,240]],[45,"幽尾玄鱼-雄","Basculegion","波动冲","Wave Crash","水","物理","适应力","讲究头带",0,180,204,240,221.25,64800,["反伤"],[204,206,208,210,212,216,218,220,222,224,228,230,232,234,236,240]],[48,"超级沙奈朵","Gardevoir-Mega","破坏光线","Hyper Beam","妖精","特殊","妖精皮肤","沙奈朵进化石",1,238,202,238,219.63,64260,["硬直"],[202,204,207,208,211,214,216,219,220,223,226,228,231,232,235,238]],[48,"九尾","Ninetales","过热","Overheat","火","特殊","日照","讲究眼镜",0,146,202,238,219.63,64058,[],[202,204,207,208,211,214,216,219,220,223,226,228,231,232,235,238]],[50,"啪嚓海胆","Pincurchin","电力上升","Rising Voltage","电","特殊","电气制造者","讲究眼镜",0,157,201,237,218.31,64292,["需靶标贴地"],[201,202,205,208,210,213,214,217,219,222,225,226,229,231,234,237]],[50,"怪颚龙","Tyrantrum","双刃头锤","Head Smash","岩石","物理","强壮之颚","讲究头带",0,190,201,237,218.31,64125,["反伤"],[201,202,205,208,210,213,214,217,219,222,225,226,229,231,234,237]],[50,"赛富豪","Gholdengo","铁蹄光线","Steel Beam","钢","特殊","黄金之躯","讲究眼镜",0,203,201,237,218.31,63945,["反伤"],[201,202,205,208,210,213,214,217,219,222,225,226,229,231,234,237]],[53,"毒藻龙","Dragalge","流星群","Draco Meteor","龙","特殊","适应力","讲究眼镜",0,163,200,236,217.38,63570,[],[200,202,204,206,210,212,214,216,218,220,224,226,228,230,232,236]],[54,"火焰鸡","Blaziken","真气拳","Focus Punch","格斗","物理","猛火","讲究头带",0,189,199,235,216.94,63788,["受击失败"],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[54,"姆克鹰","Staraptor","终极冲击","Giga Impact","一般","物理","威吓","讲究头带",0,189,199,235,216.94,63788,["硬直"],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[54,"铳嘴大鸟","Toucannon","终极冲击","Giga Impact","一般","物理","锐利目光","讲究头带",0,189,199,235,216.94,63788,["硬直"],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[54,"投掷猴","Passimian","真气拳","Focus Punch","格斗","物理","接球手","讲究头带",0,189,199,235,216.94,63788,["受击失败"],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[54,"掘地兔","Diggersby","百万吨重踢","Mega Kick","一般","物理","大力士","讲究头带",0,118,199,235,216.94,63720,[],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[54,"火暴兽-洗翠","Typhlosion-Hisui","爆炸烈焰","Blast Burn","火","特殊","猛火","讲究眼镜",0,188,199,235,216.94,63450,["硬直"],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[54,"火暴兽-洗翠","Typhlosion-Hisui","喷火","Eruption","火","特殊","猛火","讲究眼镜",0,188,199,235,216.94,63450,["单体1.0x(双打AOE×0.75)","满HP"],[199,202,204,207,208,211,213,216,219,220,223,225,228,229,232,235]],[61,"超级花叶蒂","Floette-Mega","破灭之光","Light of Ruin","妖精","特殊","妖精气场","花叶蒂进化石",1,227,198,234,215.5,63401,["反伤"],[198,201,202,205,207,210,211,214,217,219,222,223,226,228,231,234]],[61,"水晶灯火灵","Chandelure","过热","Overheat","火","特殊","引火","讲究眼镜",0,216,198,234,215.5,63180,[],[198,201,202,205,207,210,211,214,217,219,222,223,226,228,231,234]],[61,"席多蓝恩","Heatran","铁蹄光线","Steel Beam","钢","特殊","引火","讲究眼镜",0,200,198,234,215.5,63000,["反伤"],[198,201,202,205,207,210,211,214,217,219,222,223,226,228,231,234]],[64,"超级大力鳄","Feraligatr-Mega","终极冲击","Giga Impact","龙","物理","龙皮肤","大力鳄进化石",1,233,196,232,214,62910,["硬直"],[196,199,201,204,205,208,211,213,216,217,220,222,225,226,229,232]],[64,"海豚侠-全能","Palafin-Hero","波动冲","Wave Crash","水","物理","全能变身","讲究头带",0,233,196,232,214,62910,["需轮转一次触发全能","反伤"],[196,199,201,204,205,208,211,213,216,217,220,222,225,226,229,232]],[66,"泥偶巨人","Golurk","突飞猛扑","Headlong Rush","地面","物理","铁拳","讲究头带",0,193,195,231,212.69,62532,[],[195,198,199,202,205,207,210,211,214,216,219,220,223,225,228,231]],[66,"炎武王","Emboar","闪焰冲锋","Flare Blitz","火","物理","舍身","讲究头带",0,192,195,231,212.69,62208,["反伤"],[195,198,199,202,205,207,210,211,214,216,219,220,223,225,228,231]],[68,"多边兽Z","Porygon-Z","吵闹","Uproar","一般","特殊","下载","讲究眼镜",0,205,195,229,211.31,62269,["下载(双防相等+1特攻)"],[195,196,199,201,204,205,208,210,213,214,217,219,222,223,226,229]],[68,"闪焰王牌","Cinderace","终极冲击","Giga Impact","一般","物理","自由者","讲究头带",0,184,195,229,211.31,62100,["硬直"],[195,196,199,201,204,205,208,210,213,214,217,219,222,223,226,229]],[68,"超级好胜毛蟹","Crabominable-Mega","真气拳","Focus Punch","格斗","物理","铁拳","好胜毛蟹进化石",1,229,195,229,211.31,61830,["受击失败"],[195,196,199,201,204,205,208,210,213,214,217,219,222,223,226,229]],[71,"风速狗-洗翠","Arcanine-Hisui","双刃头锤","Head Smash","岩石","物理","威吓","讲究头带",0,183,193,228,209.88,61763,["反伤"],[193,195,198,199,202,204,207,208,211,213,216,217,220,222,225,228]],[71,"弃世猴","Annihilape","真气拳","Focus Punch","格斗","物理","干劲","讲究头带",0,183,193,228,209.88,61763,["受击失败"],[193,195,198,199,202,204,207,208,211,213,216,217,220,222,225,228]],[71,"修建老匠","Conkeldurr","爆裂拳","Dynamic Punch","格斗","物理","强行","讲究头带",0,211,193,228,209.88,61718,[],[193,195,198,199,202,204,207,208,211,213,216,217,220,222,225,228]],[71,"妖火红狐","Delphox","爆炸烈焰","Blast Burn","火","特殊","猛火","讲究眼镜",0,182,193,228,209.88,61425,["硬直"],[193,195,198,199,202,204,207,208,211,213,216,217,220,222,225,228]],[75,"超级凯罗斯","Pinsir-Mega","终极冲击","Giga Impact","飞行","物理","飞行皮肤","凯罗斯进化石",1,227,192,226,208.31,61290,["硬直"],[192,193,196,198,201,202,205,207,210,211,214,216,219,220,223,226]],[75,"姆克鹰","Staraptor","勇鸟猛攻","Brave Bird","飞行","物理","舍身","讲究头带",0,189,192,226,208.31,61236,["反伤"],[192,193,196,198,201,202,205,207,210,211,214,216,219,220,223,226]],[75,"姆克鹰","Staraptor","舍身冲撞","Double-Edge","一般","物理","舍身","讲究头带",0,189,192,226,208.31,61236,["反伤"],[192,193,196,198,201,202,205,207,210,211,214,216,219,220,223,226]],[75,"花叶蒂-永恒之花","Floette-Eternal","破灭之光","Light of Ruin","妖精","特殊","花幕","讲究眼镜",0,194,192,226,208.31,61110,["反伤"],[192,193,196,198,201,202,205,207,210,211,214,216,219,220,223,226]],[75,"铝钢桥龙","Archaludon","铁蹄光线","Steel Beam","钢","特殊","持久力","讲究眼镜",0,194,192,226,208.31,61110,["反伤"],[192,193,196,198,201,202,205,207,210,211,214,216,219,220,223,226]],[75,"煤炭龟","Torkoal","闪焰冲锋","Flare Blitz","火","物理","日照","讲究头带",0,150,192,226,208.31,60750,["反伤"],[192,193,196,198,201,202,205,207,210,211,214,216,219,220,223,226]],[81,"狙射树枭-洗翠","Decidueye-Hisui","真气拳","Focus Punch","格斗","物理","茂盛","讲究头带",0,180,190,225,207.5,60750,["受击失败"],[190,193,195,198,199,202,204,207,208,211,213,216,217,220,222,225]],[82,"帝王拿波","Empoleon","加农水炮","Hydro Cannon","水","特殊","激流","讲究眼镜",0,179,189,223,206,60413,["硬直"],[189,192,193,196,198,201,202,205,207,210,211,214,216,219,220,223]],[82,"爱管侍-雄","Indeedee","广域战力","Expanding Force","超能力","特殊","精神制造者","讲究眼镜",0,172,189,223,206,60372,[],[189,192,193,196,198,201,202,205,207,210,211,214,216,219,220,223]],[84,"苹裹龙","Flapple","终极冲击","Giga Impact","一般","物理","活力","讲究头带",0,178,188,222,204.88,60075,["硬直","活力命中×0.8"],[188,190,193,195,197,199,202,204,206,208,210,213,215,217,219,222]],[85,"超级恰雷姆","Medicham-Mega","下压踢","Axe Kick","格斗","物理","瑜伽之力","恰雷姆进化石",1,167,187,222,204.5,60120,["落空反伤"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"超级恰雷姆","Medicham-Mega","近身战","Close Combat","格斗","物理","瑜伽之力","恰雷姆进化石",1,167,187,222,204.5,60120,[],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"卡比兽","Snorlax","终极冲击","Giga Impact","一般","物理","免疫","讲究头带",0,178,187,222,204.5,60075,["硬直"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"火焰鸡","Blaziken","爆炸烈焰","Blast Burn","火","特殊","猛火","讲究眼镜",0,178,187,222,204.5,60075,["硬直"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"波士可多拉","Aggron","双刃头锤","Head Smash","岩石","物理","结实","讲究头带",0,178,187,222,204.5,60075,["反伤"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"路卡利欧","Lucario","真气拳","Focus Punch","格斗","物理","不屈之心","讲究头带",0,178,187,222,204.5,60075,["受击失败"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"杖尾鳞甲龙","Kommo-o","真气拳","Focus Punch","格斗","物理","防弹","讲究头带",0,178,187,222,204.5,60075,["受击失败"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"苹裹龙","Flapple","龙之俯冲","Dragon Rush","龙","物理","活力","讲究头带",0,178,187,222,204.5,60075,["活力命中×0.8"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"喵头目","Perrserker","铁尾","Iron Tail","钢","物理","钢之意志","讲究头带",0,178,187,222,204.5,60075,[],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"魔幻假面喵","Meowscarada","终极冲击","Giga Impact","一般","物理","变幻自如","讲究头带",0,178,187,222,204.5,60075,["硬直"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"骨纹巨声鳄","Skeledirge","爆炸烈焰","Blast Burn","火","特殊","猛火","讲究眼镜",0,178,187,222,204.5,60075,["硬直"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"奇麒麟","Farigiraf","破坏光线","Hyper Beam","一般","特殊","反刍","讲究眼镜",0,178,187,222,204.5,60075,["硬直"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"火神蛾","Volcarona","过热","Overheat","火","特殊","火焰之躯","讲究眼镜",0,205,187,222,204.5,59963,[],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"老翁龙","Drampa","流星群","Draco Meteor","龙","特殊","怒火冲天","讲究眼镜",0,205,187,222,204.5,59963,[],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"超级米立龙","Tatsugiri-Mega","流星群","Draco Meteor","龙","特殊","特级","米立龙进化石",1,205,187,222,204.5,59963,["特级(Mega+1特攻)"],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[85,"大嘴鸥","Pelipper","水炮","Hydro Pump","水","特殊","降雨","讲究眼镜",0,161,187,222,204.5,59771,[],[187,190,192,195,196,199,201,204,205,208,210,213,214,217,219,222]],[101,"喷火龙","Charizard","爆炸烈焰","Blast Burn","火","特殊","猛火","讲究眼镜",0,177,186,220,203,59738,["硬直"],[186,189,190,193,195,198,199,202,204,207,208,211,213,216,217,220]],[101,"火暴兽","Typhlosion","爆炸烈焰","Blast Burn","火","特殊","猛火","讲究眼镜",0,177,186,220,203,59738,["硬直"],[186,189,190,193,195,198,199,202,204,207,208,211,213,216,217,220]],[101,"火暴兽","Typhlosion","喷火","Eruption","火","特殊","猛火","讲究眼镜",0,177,186,220,203,59738,["单体1.0x(双打AOE×0.75)","满HP"],[186,189,190,193,195,198,199,202,204,207,208,211,213,216,217,220]],[101,"光电伞蜥","Heliolisk","破坏光线","Hyper Beam","一般","特殊","干燥皮肤","讲究眼镜",0,177,186,220,203,59738,["硬直"],[186,189,190,193,195,198,199,202,204,207,208,211,213,216,217,220]],[101,"大剑鬼","Samurott","加农水炮","Hydro Cannon","水","特殊","激流","讲究眼镜",0,176,186,220,203,59400,["硬直"],[186,189,190,193,195,198,199,202,204,207,208,211,213,216,217,220]],[106,"超级路卡利欧","Lucario-Mega","铁蹄光线","Steel Beam","钢","特殊","适应力","路卡利欧进化石",1,211,186,220,202.5,59080,["反伤"],[186,188,190,192,194,198,200,202,204,206,208,210,212,214,216,220]],[107,"巴布土拨","Pawmot","电光双击","Double Shock","电","物理","铁拳","讲究头带",0,183,186,219,201.69,59292,[],[186,187,190,192,193,196,198,201,202,205,207,210,211,214,216,219]],[107,"艾路雷朵","Gallade","圣剑","Sacred Sword","格斗","物理","锋锐","讲究头带",0,194,186,219,201.69,58928,[],[186,187,190,192,193,196,198,201,202,205,207,210,211,214,216,219]],[109,"布里卡隆","Chesnaught","真气拳","Focus Punch","格斗","物理","茂盛","讲究头带",0,174,184,217,200.25,58725,["受击失败"],[184,186,189,190,193,195,196,199,201,204,205,208,210,213,214,217]],[109,"雷吉艾勒奇","Regieleki","电磁炮","Zap Cannon","电","特殊","电晶体","讲究眼镜",0,167,184,217,200.25,58617,[],[184,186,189,190,193,195,196,199,201,204,205,208,210,213,214,217]]];
+
+    const DATA = RAW.map(r => ({
+      origRank: r[0], sZh: r[1], sEn: r[2], mZh: r[3], mEn: r[4],
+      tZh: r[5], cZh: r[6], aZh: r[7], iZh: r[8], isMega: !!r[9],
+      stat: r[10], min: r[11], max: r[12], avg: r[13], idx: r[14],
+      flags: r[15], rolls: r[16],
+      hasRecharge: r[15].includes("硬直"),
+      hasFP: r[15].includes("受击失败"),
+    }));
+
+    let state = {
+      preset: "main",
+      search: "",
+      cat: "all",
+      sort: "max",
+      noRecharge: false,
+      noFP: false,
+      dedup: false,
+      megaOnly: false,
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function applyPreset(preset) {
+      state.preset = preset;
+      state.noRecharge = preset === "practical";
+      state.noFP = preset === "practical";
+      state.dedup = preset === "dedup";
+      state.megaOnly = preset === "mega";
+      $("chkNoRecharge").checked = state.noRecharge;
+      $("chkNoFP").checked = state.noFP;
+      $("chkDedup").checked = state.dedup;
+      $("chkMegaOnly").checked = state.megaOnly;
+      render();
+    }
+
+    function getFiltered() {
+      let list = DATA.slice();
+      const q = state.search.trim().toLowerCase();
+      if (q) {
+        list = list.filter(d =>
+          d.sZh.toLowerCase().includes(q) || d.sEn.toLowerCase().includes(q) ||
+          d.mZh.toLowerCase().includes(q) || d.mEn.toLowerCase().includes(q) ||
+          d.aZh.toLowerCase().includes(q) || d.iZh.toLowerCase().includes(q) ||
+          d.tZh.toLowerCase().includes(q)
+        );
+      }
+      if (state.cat !== "all") list = list.filter(d => d.cZh === state.cat);
+      if (state.noRecharge) list = list.filter(d => !d.hasRecharge);
+      if (state.noFP) list = list.filter(d => !d.hasFP);
+      if (state.megaOnly) list = list.filter(d => d.isMega);
+
+      if (state.sort === "max") {
+        list.sort((a, b) => b.max - a.max || b.avg - a.avg || b.idx - a.idx);
+      } else if (state.sort === "avg") {
+        list.sort((a, b) => b.avg - a.avg || b.max - a.max || b.idx - a.idx);
+      } else {
+        list.sort((a, b) => b.idx - a.idx || b.max - a.max);
+      }
+
+      if (state.dedup) {
+        const seen = new Set();
+        list = list.filter(d => {
+          if (seen.has(d.sEn)) return false;
+          seen.add(d.sEn);
+          return true;
+        });
+      }
+
+      // Compute competition ranks within filtered set
+      let rk = 1;
+      const ranked = list.map((d, i) => {
+        if (i > 0) {
+          const p = list[i - 1];
+          const same = state.sort === "idx" ? (d.idx === p.idx) : (d.max === p.max && d.avg === p.avg && d.min === p.min);
+          if (!same) rk = i + 1;
+        }
+        return { ...d, dispRank: rk };
+      });
+
+      if (state.preset === "main" && !q && state.cat === "all" && !state.noRecharge && !state.noFP && !state.dedup && !state.megaOnly) {
+        return ranked.filter(d => d.dispRank <= 50);
+      }
+      return state.preset === "all" ? ranked : ranked.slice(0, 50);
+    }
+
+    function openModal(item) {
+      $("modalTitle").textContent = `#${item.dispRank} ${item.sZh} (${item.sEn}) — ${item.mZh} (${item.mEn})`;
+      $("modalSub").textContent = `${item.tZh} · ${item.cZh} · 特性：${item.aZh} · 道具：${item.iZh}`;
+      $("modalMeta").innerHTML = [
+        ["50级主攻实数", item.stat],
+        ["伤害区间", `${item.min}–${item.max}`],
+        ["16乱数均值", item.avg.toFixed(2)],
+        ["传统力度值", item.idx.toLocaleString("en-US")],
+      ].map(([k, v]) => `
+        <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]">${k}</div>
+          <div class="font-bold font-mono mt-0.5">${v}</div>
+        </div>
+      `).join("");
+
+      $("modalRollsGrid").innerHTML = item.rolls.map((val, idx) => `
+        <div class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-[var(--muted-foreground)]" style="font-size:11px">${85 + idx}%</div>
+          <div class="font-semibold">${val}</div>
+        </div>
+      `).join("");
+
+      const fl = item.flags.length ? item.flags : ["无额外限制"];
+      $("modalFlags").innerHTML = fl.map(f => `<span class="px-2 py-0.5 text-xs rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)]">${f}</span>`).join("");
+
+      const m = $("detailModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeModal() {
+      const m = $("detailModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function render() {
+      // Update preset button active style
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        const active = btn.dataset.preset === state.preset;
+        btn.className = active
+          ? "preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition"
+          : "preset-btn px-3 py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-80 transition";
+      });
+
+      const rows = getFiltered();
+
+      // KPIs
+      const phys = rows.filter(r => r.cZh === "物理").length;
+      const spec = rows.length - phys;
+      const mega = rows.filter(r => r.isMega).length;
+      const choice = rows.filter(r => r.iZh === "讲究头带" || r.iZh === "讲究眼镜").length;
+      const top = rows[0];
+      $("kpiGrid").innerHTML = [
+        ["榜首单招上限", top ? `${top.max}` : "-", top ? `${top.sZh} · ${top.mZh}` : "无匹配"],
+        ["物理 / 特殊占比", `${phys} / ${spec}`, rows.length ? `物理 ${Math.round(phys * 100 / rows.length)}%` : "-"],
+        ["专爱道具占比", `${choice} / ${rows.length}`, rows.length ? `${Math.round(choice * 100 / rows.length)}% 携带头带/眼镜` : "-"],
+        ["Mega 进化席位", `${mega}`, `共 ${new Set(rows.filter(r => r.isMega).map(r => r.sEn)).size} 种 Mega 形态`],
+      ].map(([title, val, sub]) => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">${title}</div>
+          <div class="text-lg font-bold font-mono mt-0.5">${val}</div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${sub}</div>
+        </div>
+      `).join("");
+
+      // Bar Chart Top 15
+      const top15 = rows.slice(0, 15);
+      const maxVal = top15.length ? Math.max(...top15.map(d => state.sort === "idx" ? d.idx : (state.sort === "avg" ? d.avg : d.max))) : 1;
+      $("barChart").innerHTML = top15.length ? top15.map((d, i) => {
+        const val = state.sort === "idx" ? d.idx : (state.sort === "avg" ? d.avg : d.max);
+        const pct = Math.max(8, (val / maxVal) * 100).toFixed(1);
+        const color = d.isMega ? "var(--chart-3)" : (d.cZh === "物理" ? "var(--chart-1)" : "var(--chart-2)");
+        const valText = state.sort === "idx" ? d.idx.toLocaleString("en-US") : (state.sort === "avg" ? d.avg.toFixed(1) : `${d.min}–${d.max}`);
+        return `
+          <div class="chart-row flex items-center gap-2 cursor-pointer hover:opacity-85 transition" data-idx="${i}">
+            <div class="w-6 text-right font-mono text-xs text-[var(--muted-foreground)] shrink-0">#${d.dispRank}</div>
+            <div class="w-36 sm:w-48 truncate text-xs font-medium shrink-0" title="${d.sZh} · ${d.mZh}">${d.sZh} <span class="text-[var(--muted-foreground)]">${d.mZh}</span></div>
+            <div class="flex-1 h-5 rounded bg-[var(--background)] overflow-hidden min-w-0">
+              <div class="h-full rounded flex items-center justify-end pr-2 text-xs font-mono font-semibold" style="width:${pct}%;background:${color};color:var(--primary-foreground)"></div>
+            </div>
+            <div class="w-20 text-right font-mono text-xs font-semibold shrink-0">${valText}</div>
+          </div>
+        `;
+      }).join("") : `<div class="text-xs text-[var(--muted-foreground)] py-4 text-center">当前筛选条件下无匹配条目</div>`;
+
+      document.querySelectorAll(".chart-row").forEach(el => {
+        el.addEventListener("click", () => openModal(top15[Number(el.dataset.idx)]));
+      });
+
+      // Rank tie counter for "T" prefix
+      const rankCounts = {};
+      rows.forEach(r => { rankCounts[r.dispRank] = (rankCounts[r.dispRank] || 0) + 1; });
+
+      $("tableCount").textContent = `当前显示 ${rows.length} 条记录（来自全量 Showdown 实测前 110 条）`;
+
+      $("tableBody").innerHTML = rows.map((d, i) => {
+        const rkLabel = rankCounts[d.dispRank] > 1 ? `T${d.dispRank}` : `${d.dispRank}`;
+        const badges = d.flags.length
+          ? d.flags.map(f => `<span class="inline-block px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] mr-1 mb-0.5">${f}</span>`).join("")
+          : `<span class="text-[var(--muted-foreground)]">无额外限制</span>`;
+        const megaBadge = d.isMega ? `<span class="ml-1 px-1.5 py-0.5 rounded text-xs font-semibold" style="background:var(--chart-3);color:var(--primary-foreground)">Mega</span>` : "";
+        return `
+          <tr class="data-row cursor-pointer hover:bg-[var(--background)] transition" data-idx="${i}">
+            <td class="py-2.5 px-3 text-center font-mono font-bold whitespace-nowrap">${rkLabel}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-semibold">${d.sZh}${megaBadge}</div>
+              <div class="text-[var(--muted-foreground)]">${d.sEn}</div>
+            </td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <div class="font-medium">${d.mZh}</div>
+              <div class="text-[var(--muted-foreground)]">${d.mEn}</div>
+            </td>
+            <td class="py-2.5 px-2 whitespace-nowrap">${d.tZh} / ${d.cZh}</td>
+            <td class="py-2.5 px-2 whitespace-nowrap">${d.aZh}</td>
+            <td class="py-2.5 px-2 whitespace-nowrap">${d.iZh}</td>
+            <td class="py-2.5 px-2 text-right font-mono whitespace-nowrap">${d.stat}</td>
+            <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap"><span class="font-bold">${d.min}–${d.max}</span> <span class="text-[var(--muted-foreground)]">(${d.avg.toFixed(1)})</span></td>
+            <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap">${d.idx.toLocaleString("en-US")}</td>
+            <td class="py-2.5 px-3">${badges}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".data-row").forEach(el => {
+        el.addEventListener("click", () => openModal(rows[Number(el.dataset.idx)]));
+      });
+    }
+
+    // Event bindings
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+    $("searchInput").addEventListener("input", e => { state.search = e.target.value; render(); });
+    $("catSelect").addEventListener("change", e => { state.cat = e.target.value; render(); });
+    $("sortSelect").addEventListener("change", e => { state.sort = e.target.value; render(); });
+    $("chkNoRecharge").addEventListener("change", e => { state.noRecharge = e.target.checked; state.preset = "custom"; render(); });
+    $("chkNoFP").addEventListener("change", e => { state.noFP = e.target.checked; state.preset = "custom"; render(); });
+    $("chkDedup").addEventListener("change", e => { state.dedup = e.target.checked; state.preset = "custom"; render(); });
+    $("chkMegaOnly").addEventListener("change", e => { state.megaOnly = e.target.checked; state.preset = "custom"; render(); });
+    $("toggleFiltersBtn").addEventListener("click", () => {
+      $("filterPanel").classList.toggle("hidden");
+      $("filterPanel").classList.toggle("grid");
+    });
+    $("closeModalBtn").addEventListener("click", closeModal);
+    $("detailModal").addEventListener("click", e => { if (e.target === $("detailModal")) closeModal(); });
+
+    render();
+  </script>
+</body>
+</html>
